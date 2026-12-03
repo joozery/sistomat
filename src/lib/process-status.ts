@@ -2,6 +2,12 @@ import { isRowCompleted } from './workers'
 
 export const GENERAL_PROCESS_STATUSES = ['รอดำเนินการ', 'กำลังดำเนินการ', 'เสร็จแล้ว'] as const
 export const QC_PROCESS_STATUSES = ['รอดำเนินการ', 'กำลังดำเนินการ', 'เสร็จแล้ว', 'รอรับงาน', 'รับงาน', 'ไม่รับงาน'] as const
+export const CANCELLED_JOB_STATUS = 'ยกเลิกงาน' as const
+
+export function isCancelledJobStatus(status?: string): boolean {
+  const normalized = (status ?? '').trim()
+  return normalized === CANCELLED_JOB_STATUS || normalized === 'ยกเลิก'
+}
 
 export function isQcProcess(processName: string): boolean {
   return processName.trim().toUpperCase() === 'QC'

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getClientPromise } from '@/lib/mongodb'
 import { getElapsedSecondsForDateRange } from '@/lib/process-time'
-import { getProcessStatus } from '@/lib/process-status'
+import { CANCELLED_JOB_STATUS, getProcessStatus, isCancelledJobStatus } from '@/lib/process-status'
 import jwt from 'jsonwebtoken'
 
 function getToken(req: NextRequest): string | null {
@@ -207,12 +207,14 @@ export async function GET(req: NextRequest) {
           ? getElapsedSecondsForDateRange(row, from, to)
           : 0
         if (isWorkDateFilter && (from || to) && workedSeconds <= 0) return
-        const processStatus = getProcessStatus({
-          processName: row.process ?? '',
-          jobStatus: p.status,
-          workers: row.workers,
-          nextConfirmedAt: row.next_confirmed_at,
-        })
+        const processStatus = isCancelledJobStatus(p.status)
+          ? CANCELLED_JOB_STATUS
+          : getProcessStatus({
+              processName: row.process ?? '',
+              jobStatus: p.status,
+              workers: row.workers,
+              nextConfirmedAt: row.next_confirmed_at,
+            })
         if (status && processStatus !== status) return
         const workerNames = (row.workers ?? [])
           .filter((w) => w.worker_id)

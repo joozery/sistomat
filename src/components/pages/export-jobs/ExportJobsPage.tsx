@@ -17,9 +17,14 @@ import { useProcessOptions } from '@/lib/useProcessOptions'
 import { useCurrentUser } from '@/lib/useCurrentUser'
 import { useWorkersList } from '@/lib/useWorkersList'
 import { normalizeTargetTime } from '@/components/pages/process-details/ProcessTable'
-import { GENERAL_PROCESS_STATUSES, QC_PROCESS_STATUSES, isQcProcess } from '@/lib/process-status'
+import {
+  CANCELLED_JOB_STATUS,
+  GENERAL_PROCESS_STATUSES,
+  QC_PROCESS_STATUSES,
+  isQcProcess,
+} from '@/lib/process-status'
 
-const STATUS_OPTIONS = [...new Set([...GENERAL_PROCESS_STATUSES, ...QC_PROCESS_STATUSES])]
+const STATUS_OPTIONS = [...new Set([...GENERAL_PROCESS_STATUSES, ...QC_PROCESS_STATUSES, CANCELLED_JOB_STATUS])]
 
 function getToken() {
   if (typeof window === 'undefined') return ''
@@ -125,9 +130,9 @@ export function ExportJobsPage() {
   const [exportFormat, setExportFormat] = useState<'process' | 'job'>('process')
 
   const statusOptions = process !== 'all' && isQcProcess(process)
-    ? QC_PROCESS_STATUSES
+    ? [...QC_PROCESS_STATUSES, CANCELLED_JOB_STATUS]
     : process !== 'all'
-      ? GENERAL_PROCESS_STATUSES
+      ? [...GENERAL_PROCESS_STATUSES, CANCELLED_JOB_STATUS]
       : STATUS_OPTIONS
 
   const [rows, setRows] = useState<ExportRow[]>([])
@@ -578,7 +583,7 @@ export function ExportJobsPage() {
         )}
 
         {!error && rows.length > 0 && (
-          <div className="flex-1 min-h-0 overflow-auto">
+          <div className="flex-1 min-h-0 overflow-auto pb-4">
             <table className="w-full min-w-max border-separate border-spacing-0" style={{ fontSize: '12px' }}>
               <thead className="sticky top-0 z-20">
                 <tr style={{ backgroundColor: '#a5f3fc' }}>
