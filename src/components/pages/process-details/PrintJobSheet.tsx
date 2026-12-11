@@ -83,7 +83,7 @@ export function PrintJobSheet({ jobId, jobNote, quantity, receivedDate, dueDate,
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead><tr style={{ backgroundColor: '#a5f3fc' }}>
             <th style={th({ width: '40px' })}>ลำดับที่</th><th style={th({ width: '100px' })}>กระบวนการ</th>
-            <th style={th({ width: '40px', borderLeft: '2px solid #333' })}>ลำดับที่</th><th style={th({ width: '100px' })}>กระบวนการ</th><th style={th()}>หมายเหตุ</th>
+            <th style={th({ width: '40px', borderLeft: '2px solid #333' })}>ลำดับที่</th><th style={th({ width: '100px' })}>กระบวนการ</th><th style={th()}>Coating</th>
           </tr></thead>
           <tbody>
             {left.map((rowL, i) => {
@@ -94,7 +94,7 @@ export function PrintJobSheet({ jobId, jobNote, quantity, receivedDate, dueDate,
                 <td style={td({ color: isQcFnL ? '#7B1A1A' : '#000', fontWeight: isQcFnL ? 'bold' : 'normal', backgroundColor: isQcFnL ? '#fef08a' : '#fff' })}>{rowL.process || '\u00A0'}</td>
                 <td style={tdc({ borderLeft: '2px solid #333' })}>{rowR?.process ? i + 11 : '\u00A0'}</td>
                 <td style={td({ color: isQcFnR ? '#7B1A1A' : '#000', fontWeight: isQcFnR ? 'bold' : 'normal', backgroundColor: isQcFnR ? '#fef08a' : '#fff' })}>{rowR?.process || '\u00A0'}</td>
-                <td style={td()}>{[rowL.remark, rowR?.remark].map((remark) => remark?.trim()).filter(Boolean).join(' / ') || '\u00A0'}</td>
+                <td style={td()}>{[rowL.coating, rowR?.coating].map((coating) => coating?.trim()).filter(Boolean).join(' / ') || '\u00A0'}</td>
               </tr>
             })}
           </tbody>
