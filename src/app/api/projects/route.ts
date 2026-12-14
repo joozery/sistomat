@@ -5,6 +5,7 @@ import { isClosedJobStatus, summarizeProjectProgress, type ProgressJob } from '@
 import { isRowCompleted } from '@/lib/workers'
 import jwt from 'jsonwebtoken'
 import { purgeExpiredTrash } from '@/lib/trash'
+import { isWorkOrderCode } from '@/lib/job-hierarchy'
 
 const JWT_SECRET = process.env.JWT_SECRET!
 
@@ -183,22 +184,35 @@ export async function GET(request: NextRequest) {
       { type: 'job', level1: { $in: Array.from(idByLevel1.keys()) } },
       { projection: { project_id: 1, dwg_name: 1, job_note: 1, level1: 1, status: 1, processes: 1, is_printed: 1, quantity: 1 } }
     ).toArray()
+    const workOrderChildren = children.filter((child) => isWorkOrderCode(String(child.project_id ?? '')))
     // Legacy data may contain an intermediate child-group document such as
     // E-0743-003 without type: "job". When its real job children already
     // exist as JE-0743-003-01, keep the document untouched but do not render
     // it as another top-level project under Process QR Code.
     const topLevelProjectIds = new Set(projects.map((project) => String(project.project_id ?? '')))
-    const childProjectIds = new Set(children.map((child) => String(child.project_id ?? '').toUpperCase()))
+    const childProjectIds = new Set(workOrderChildren.map((child) => String(child.project_id ?? '').toUpperCase()))
     const childGroupPattern = /^([A-Z]+-\d{3,4})-(\d{3})$/i
     const visibleProjects = projects.filter((project) => {
       const projectId = String(project.project_id ?? '')
       const match = projectId.match(childGroupPattern)
-      if (!match || !topLevelProjectIds.has(match[1])) return true
-      const childPrefix = `J${match[1]}-${match[2]}-`
-      return !Array.from(childProjectIds).some((childId) => childId.startsWith(childPrefix))
+      if (!match) return true
+
+      // Legacy imports may store the main project without the leading J
+      // (C-0163) while child/group codes use it (JC-0163-007). Treat those
+      // as the same hierarchy so the level2 group is not rendered as a
+      // second top-level project.
+      const base = match[1]
+      const parentAliases = [base, base.startsWith('J') ? base.slice(1) : `J${base}`]
+      if (!parentAliases.some((alias) => topLevelProjectIds.has(alias))) return true
+
+      const childPrefixes = [
+        `${base}-${match[2]}-`,
+        `${base.startsWith('J') ? base.slice(1) : `J${base}`}-${match[2]}-`,
+      ]
+      return !Array.from(childProjectIds).some((childId) => childPrefixes.some((prefix) => childId.startsWith(prefix)))
     })
     const jobsByProject = new Map<string, ProgressJob[]>()
-    for (const child of children) {
+    for (const child of workOrderChildren) {
       const id = idByLevel1.get(String(child.level1))
       if (!id) continue
       const list = jobsByProject.get(id)

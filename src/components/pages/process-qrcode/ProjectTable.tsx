@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dialog'
 import { Loader2, ExternalLink, Search, Plus, Clock, Calendar, CheckCircle2, QrCode, FileSpreadsheet, Trash2, AlertTriangle, Printer, Pencil } from 'lucide-react'
 import { useCurrentUser } from '@/lib/useCurrentUser'
+import { isWorkOrderCode } from '@/lib/job-hierarchy'
 
 interface Project {
   project_id: string
@@ -339,14 +340,14 @@ export function ProjectTable({
                 {job.status}
               </Badge>
             )}
-            <Button
+            {isWorkOrderCode(job.job_code) && <Button
               size="sm"
               variant="ghost"
               className="h-6 rounded-full text-[#7B1A1A] hover:bg-red-50 text-[11px] font-semibold gap-1 px-2 shrink-0 ml-auto"
               onClick={() => router.push(`/dashboard/process-details/${encodeURIComponent(job.job_code)}`)}
             >
               ใบงาน <ExternalLink className="h-3 w-3" />
-            </Button>
+            </Button>}
           </div>
         ))}
       </div>

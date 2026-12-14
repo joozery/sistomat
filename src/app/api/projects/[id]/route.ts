@@ -5,6 +5,7 @@ import { createNotification } from '@/lib/notify'
 import jwt from 'jsonwebtoken'
 import { parseJobMarker, type JobMarker } from '@/lib/job-markers'
 import { filesFromSnapshots, TRASH_RETENTION_DAYS } from '@/lib/trash'
+import { isWorkOrderCode } from '@/lib/job-hierarchy'
 
 const JWT_SECRET = process.env.JWT_SECRET!
 
@@ -47,6 +48,9 @@ export async function GET(
     jwt.verify(token, JWT_SECRET)
 
     const { id } = await params
+    if (!isWorkOrderCode(id)) {
+      return NextResponse.json({ message: `รหัสงาน "${id}" เป็น Job กลาง ไม่ใช่ใบงาน` }, { status: 404 })
+    }
     const client = await getClientPromise()
     const db = client.db('sistomat')
 

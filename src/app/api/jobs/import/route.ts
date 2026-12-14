@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getClientPromise } from '@/lib/mongodb'
 import jwt from 'jsonwebtoken'
+import { isWorkOrderCode } from '@/lib/job-hierarchy'
 
 function getToken(req: NextRequest): string | null {
   const auth = req.headers.get('authorization')
@@ -165,7 +166,7 @@ export async function POST(req: NextRequest) {
 
     // 3. Upsert individual job entries into projects collection (for process-details page)
     //    type: 'job' so they are hidden from the main project list
-    const jobProjectOps = jobs.map((job) => {
+    const jobProjectOps = jobs.filter((job) => isWorkOrderCode(String(job.job_code ?? ''))).map((job) => {
       const processes = buildProcesses(job)
       return {
         updateOne: {

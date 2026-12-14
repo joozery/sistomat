@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getClientPromise } from '@/lib/mongodb'
 import jwt from 'jsonwebtoken'
 import { createNotification } from '@/lib/notify'
+import { isWorkOrderCode, parseJobHierarchy } from '@/lib/job-hierarchy'
 
 function getToken(req: NextRequest): string | null {
   const auth = req.headers.get('authorization')
@@ -26,15 +27,7 @@ function decodeToken(req: NextRequest): JwtPayload | null {
 // Parse job_code → level1 / level2 / level3 (falls back to a flat code when it
 // doesn't match the JX-NNNN-NNN convention, since real job codes vary a lot)
 function parseJobCode(code: string) {
-  const m = code.match(/^([A-Z]+-\d{3,4})(-\d{3})?(-\d{2,3})?$/)
-  if (m) {
-    return {
-      level1: m[1],
-      level2: m[2] ? `${m[1]}${m[2]}` : null,
-      level3: m[3] ? `${m[1]}${m[2]}${m[3]}` : null,
-    }
-  }
-  return { level1: code, level2: null, level3: null }
+  return parseJobHierarchy(code)
 }
 
 // ─── GET ───────────────────────────────────────────────
@@ -226,7 +219,8 @@ export async function POST(req: NextRequest) {
     await db.collection('jobs').insertOne(newJob)
 
     // Upsert ลง projects collection (type: job) เพื่อให้ process-details หาได้
-    await db.collection('projects').updateOne(
+    const isWorkOrder = isWorkOrderCode(job_code.trim())
+    if (isWorkOrder) await db.collection('projects').updateOne(
       { project_id: job_code.trim() },
       {
         $setOnInsert: { processes: processRows },
@@ -241,6 +235,7 @@ export async function POST(req: NextRequest) {
           quantity: Number(quantity) || 1,
           level1: levels.level1,
           level2: levels.level2,
+           level3: levels.level3,
           type: 'job',
           file_url: file_url || null,
           file_name: file_name || null,
@@ -266,7 +261,7 @@ export async function POST(req: NextRequest) {
 
     // Notify superadmin if subjob has no process
     const hasValidProcess = processRows.some((p: any) => p && typeof p.process === 'string' && p.process.trim().length > 0)
-    if (!hasValidProcess) {
+    if (isWorkOrder && !hasValidProcess) {
       createNotification(db, {
         type: 'info',
         category: 'subjob',
