@@ -30,9 +30,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
   }
 
-  const formData = await req.formData()
-  const file = formData.get('file') as File | null
-  const projectId = formData.get('projectId') as string | null
+  try {
+    const formData = await req.formData()
+    const file = formData.get('file') as File | null
+    const projectId = formData.get('projectId') as string | null
 
   if (!file || !projectId) {
     return NextResponse.json({ message: 'Missing file or projectId' }, { status: 400 })
@@ -43,20 +44,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'ไฟล์ต้องเป็น PDF หรือไฟล์ 3D (stl, step, obj, 3mf)' }, { status: 400 })
   }
 
-  const safeProject = projectId.replace(/[^a-zA-Z0-9_\-]/g, '_')
-  const timestamp = Date.now()
-  const key = `projects/${safeProject}/${timestamp}_${file.name}`
+    const safeProject = projectId.replace(/[^a-zA-Z0-9_\-]/g, '_')
+    const timestamp = Date.now()
+    const key = `projects/${safeProject}/${timestamp}_${file.name}`
 
-  const buffer = Buffer.from(await file.arrayBuffer())
+    const buffer = Buffer.from(await file.arrayBuffer())
 
-  await r2.send(new PutObjectCommand({
-    Bucket: process.env.R2_BUCKET_NAME!,
-    Key: key,
-    Body: buffer,
-    ContentType: file.type || 'application/octet-stream',
-    ContentLength: buffer.length,
-  }))
+    await r2.send(new PutObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME!,
+      Key: key,
+      Body: buffer,
+      ContentType: file.type || 'application/octet-stream',
+      ContentLength: buffer.length,
+    }))
 
   const publicUrl = `${process.env.R2_PUBLIC_URL}/${key}`
-  return NextResponse.json({ publicUrl })
+    return NextResponse.json({ publicUrl })
+  } catch (error) {
+    console.error('POST /api/upload error:', error)
+    return NextResponse.json(
+      { message: 'อัปโหลดไฟล์ไปยังพื้นที่จัดเก็บไม่สำเร็จ กรุณาลองใหม่', code: 'UPLOAD_STORAGE_ERROR' },
+      { status: 502 },
+    )
+  }
 }

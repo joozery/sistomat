@@ -108,6 +108,8 @@ function uploadOne(file: File, projectId: string, token: string | null, onProgre
     }
     xhr.onerror = () => reject(new Error('เชื่อมต่อไม่ได้'))
     xhr.open('POST', '/api/upload')
+    xhr.timeout = 120000
+    xhr.ontimeout = () => reject(new Error('อัปโหลดใช้เวลานานเกินไป กรุณาลองใหม่'))
     xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.send(fd)
   })
